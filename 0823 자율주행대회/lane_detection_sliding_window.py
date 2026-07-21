@@ -4,14 +4,10 @@ import numpy as np
 import math
 import logging
 import rospy
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import CompressedImage, Image
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Int16
-import cv2
-from sensor_msgs.msg import Image
 from cv_bridge import CvBridge, CvBridgeError
-import numpy as np
-from math import *
 import matplotlib.pyplot as plt
 
 class Lane_Detector:    
@@ -37,9 +33,6 @@ class Lane_Detector:
     def wrapping(self, image):
         image = cv2.resize(image, (640,480))
         (self.h, self.w) = (image.shape[0], image.shape[1])
-        offsetx=40
-        offsety=50
-
         
         source = np.float32([[165, self.h/2 + 5],               #왼쪽위
                              [self.w-165, self.h/2 + 5],        #오른쪽위
@@ -233,20 +226,17 @@ class Lane_Detector:
         
         self.midpoint = abs(self.h - height_left_temp)
         
-        self.midpoint = self.h * 0.8
-        height_left_temp = self.h * 0.8
-        height_right_temp = self.h * 0.9
-        
         try:
             # Fit a second order polynomial curve to the pixel coordinates for
             # the left and right lane lines
             left_fit = np.polyfit(lefty, leftx, 2)
             self.left_fit = left_fit
             bottom_left = self.left_fit[0]*height_left_temp**2 + self.left_fit[1]*height_left_temp + self.left_fit[2]
-        except:
+        except Exception as e:
             bottom_left = 0
+            left_fit = [0, 0, 0]
             left_fitx = [0,0,0]
-            print("Cannot detect left line")
+            print("Cannot detect left line:", e)
             
         try:
             # Fit a second order polynomial curve to the pixel coordinates for
@@ -255,10 +245,10 @@ class Lane_Detector:
             self.right_fit = right_fit
             #print(right_fit)
             bottom_right = self.right_fit[0]*height_right_temp**2 + self.right_fit[1]*height_right_temp + self.right_fit[2]
-        except:
+        except Exception as e:
             bottom_right = 0
             right_fit = [0,0,0]
-            print("Cannot detect right line")
+            print("Cannot detect right line:", e)
         
         if (bottom_left > (self.w * 0.9)): bottom_left = 0
         if (bottom_right > self.w): bottom_right = self.w
@@ -344,7 +334,7 @@ def main():
     
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    lane_detector = Lane_Detector(width, width)
+    lane_detector = Lane_Detector(height, width)
     
     steer_angle_old = 0
     steer_angle_new = 0
@@ -361,6 +351,9 @@ def main():
     zebra = False
     while not rospy.is_shutdown():
         ret, img = cap.read()
+        if not ret:
+            print("웹캠에서 프레임을 수신할 수 없습니다. 종료 중 ...")
+            break
         imageshow = img.copy()
         frame = img.copy()        
         frame = cv2.resize(frame, (640,480))
@@ -396,10 +389,6 @@ def main():
         
         img_roi = img_wrap.copy()#
         #cv2.imshow('roi', img_roi)
-        
-        if not ret:
-            print("웹캠에서 프레임을 수신할 수 없습니다. 종료 중 ...")
-            break
         
         # white_extracted = lane_detector.white_color_extraction_hsv(img)
         gray = cv2.cvtColor(img_roi, cv2.COLOR_BGR2GRAY)
@@ -460,11 +449,18 @@ def main():
                     maxContour = area
                 indexTemp = indexTemp + 1
             
+            if len(contours1) == 0:
+                cv2.imshow('MAIN CAM', zebraImage)
+                if cv2.waitKey(10) & 0xFF == ord('q'):
+                    break
+                rate.sleep()
+                continue
+            
             [vx,vy,x,y] = cv2.fitLine(contours1[maxContourIndex], cv2.DIST_L2,0,0.01,0.01)
             
             rect = cv2.minAreaRect(contours1[maxContourIndex])
             box = cv2.boxPoints(rect)
-            box = np.int0(box)
+            box = box.astype(int)
             # print("Box Index")
             # print(box)
             cv2.drawContours(zebraImage,[box],0, 100,2)
@@ -477,7 +473,12 @@ def main():
             # 0 89 90 -89 0
             # Convert angle from radians to degrees
             angle_degrees = math.degrees(angle_radians)
-            if angle_degrees < 5 or (angle_degrees > -5 and angle_degrees < 0): continue
+            if angle_degrees < 5 or (angle_degrees > -5 and angle_degrees < 0):
+                cv2.imshow('MAIN CAM', zebraImage)
+                if cv2.waitKey(10) & 0xFF == ord('q'):
+                    break
+                rate.sleep()
+                continue
             steer_angle_send = 0
             steer_angle_new = float(angle_degrees)
             sensorStart = 430
@@ -541,7 +542,12 @@ def main():
             else:
                 steer_angle_new = 0
             start = 60 
-            if (steer_angle_new > 175 or steer_angle_new < 5): continue     #직선 skip
+            if (steer_angle_new > 175 or steer_angle_new < 5):     #직선 skip
+                cv2.imshow('MAIN CAM', imageshow)
+                if cv2.waitKey(10) & 0xFF == ord('q'):
+                    break
+                rate.sleep()
+                continue
             if (steer_angle_new <= start): steer_angle_new = start
             if (steer_angle_new > 120): steer_angle_new = 120
             steer_angle_send = 0
