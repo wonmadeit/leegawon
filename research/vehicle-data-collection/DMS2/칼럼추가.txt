@@ -1,0 +1,26 @@
+기존 수집 칼럼 정보
+
+칼럼명		내용 설명				데이터 타입
+LinkID		도로 링크 ID				str
+LinkName	도로명 또는 구간명			str
+Description	구간 설명 (시작~종점)			str
+Congestion	혼잡도 지수 (0: 원활, 1~3: 혼잡 등)	int
+TrafficTime	교통 정보 갱신 시각 (문자열)		str
+LinkDirection	도로 방향 (0: 양방향, 1: 정방향 등)	int 또는 'null' (str)
+LinkRoadType	도로 유형 (예: 고속도로, 일반도로 등)	str
+StartNodeName	시작 노드명				str
+EndNodeName	끝 노드명				str
+LinkLength	링크 길이 (단위: meter)			float
+LinkPassTime	링크 통과 예상 시간 (단위: second)	float
+LinkSpeed	도로 위 평균 주행 속도 (단위: km/h)	float
+
+신규 수집 칼럼 정보
+
+칼럼명		내용 설명				데이터 타입
+GeometryType	도형 유형 (예: "LineString")		str
+Coordinates	좌표 리스트				list → str (문자열 변환됨)
+LineIndex	도로 선형 상의 인덱스			int or str (예외시)
+Index		상세 인덱스				int or str (예외시)
+IsAccidentNode	돌발구간 여부 (예: 'Y', 'N')		str
+AccidentCode	사고 대분류 코드 (없을 수도 있음)	str
+AccidentName	사고 대분류 명칭 (없을 수도 있음)
