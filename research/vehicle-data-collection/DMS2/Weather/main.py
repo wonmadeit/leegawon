@@ -11,7 +11,7 @@ def weather_main(save_path):
     print(f'ODO : {interesting_odos}')
 
     weather_recv = WeatherReceiver(save_path)
-    if len(interesting_odos)!=0:	#비활성화 gawon 250501 다시 활성화
+    if len(interesting_odos)!=0:	
         weather_recv.logging_weather(interesting_odos)
 
 if __name__ == '__main__':
